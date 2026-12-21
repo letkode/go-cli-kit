@@ -66,14 +66,19 @@ func (r *Report) WriteText(w io.Writer, l Labels) error {
 	names := map[Status]string{StatusOK: or(l.OK, "OK"), StatusWarn: or(l.Warn, "WARN"), StatusError: or(l.Error, "ERROR")}
 	cause, fix := or(l.Cause, "Cause")+":", or(l.Fix, "Fix")+":"
 	width := max(utf8.RuneCountInString(cause), utf8.RuneCountInString(fix)) + 1
+	column := 6
+	for _, f := range r.Findings {
+		column = max(column, utf8.RuneCountInString(or(names[f.Status], string(f.Status))))
+	}
+	indent := strings.Repeat(" ", column+1)
 	var b strings.Builder
 	for _, f := range r.Findings {
-		fmt.Fprintf(&b, "%-6s %s\n", names[f.Status], f.Message)
+		fmt.Fprintf(&b, "%-*s %s\n", column, or(names[f.Status], string(f.Status)), f.Message)
 		if f.Cause != "" {
-			fmt.Fprintf(&b, "       %-*s%s\n", width, cause, f.Cause)
+			fmt.Fprintf(&b, "%s%-*s%s\n", indent, width, cause, f.Cause)
 		}
 		if f.Fix != "" {
-			fmt.Fprintf(&b, "       %-*s%s\n", width, fix, f.Fix)
+			fmt.Fprintf(&b, "%s%-*s%s\n", indent, width, fix, f.Fix)
 		}
 	}
 	_, err := io.WriteString(w, b.String())

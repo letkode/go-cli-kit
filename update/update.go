@@ -133,6 +133,9 @@ func (c Client) asset(ctx context.Context, r Release, name string, limit int64) 
 // Fetch downloads the file name of r into dest, executable, only if the
 // release is signed and the file matches its signed checksum.
 func (c Client) Fetch(ctx context.Context, r Release, name, dest string) error {
+	if len(c.PublicKey) != ed25519.PublicKeySize {
+		return ErrNoPublicKey // nothing could be verified: do not download
+	}
 	sumsName := c.ChecksumsFile
 	if sumsName == "" {
 		sumsName = checksumsName
@@ -165,7 +168,7 @@ func (c Client) Fetch(ctx context.Context, r Release, name, dest string) error {
 	if err != nil {
 		return err
 	}
-	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != want {
+	if sum := sha256.Sum256(data); !strings.EqualFold(hex.EncodeToString(sum[:]), want) {
 		return fmt.Errorf("%s does not match its checksum", name)
 	}
 	if err := os.WriteFile(dest, data, 0o755); err != nil { //nolint:gosec // an executable
@@ -174,9 +177,13 @@ func (c Client) Fetch(ctx context.Context, r Release, name, dest string) error {
 	return os.Chmod(dest, 0o755) //nolint:gosec // an executable
 }
 
-// Replace puts staged in place of dest. The old file is renamed first
-// because Windows cannot overwrite a running executable.
+// Replace puts staged in place of dest, in one step where the system allows
+// it. Windows cannot overwrite a running executable: there the old file is
+// renamed first.
 func Replace(dest, staged string) error {
+	if os.Rename(staged, dest) == nil {
+		return nil
+	}
 	old := dest + ".old"
 	_ = os.Remove(old)
 	if err := os.Rename(dest, old); err != nil && !errors.Is(err, fs.ErrNotExist) {

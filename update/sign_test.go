@@ -70,3 +70,11 @@ func TestParsePublicKey(t *testing.T) {
 		t.Error("invalid key accepted")
 	}
 }
+
+func TestMalformedPublicKeyIsNoPublicKey(t *testing.T) {
+	for _, text := range []string{"AAAA", "not base64!"} {
+		if _, err := ParsePublicKey(text); !errors.Is(err, ErrNoPublicKey) {
+			t.Errorf("ParsePublicKey(%q) = %v", text, err)
+		}
+	}
+}

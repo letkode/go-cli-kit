@@ -71,3 +71,17 @@ func TestEmptyJSON(t *testing.T) {
 		t.Fatalf("json = %q, %v", b.String(), err)
 	}
 }
+
+func TestWriteTextLongLabelAndUnknownStatus(t *testing.T) {
+	r := &Report{}
+	r.Add(Finding{Status: StatusWarn, Message: "m", Fix: "f"})
+	r.Add(Finding{Status: "skip", Message: "n"})
+	var b bytes.Buffer
+	if err := r.WriteText(&b, Labels{Warn: "WARNING"}); err != nil {
+		t.Fatal(err)
+	}
+	want := "WARNING m\n        Fix:   f\nskip    n\n"
+	if b.String() != want {
+		t.Fatalf("text = %q, want %q", b.String(), want)
+	}
+}

@@ -230,3 +230,41 @@ func TestLatestCustomTagPrefix(t *testing.T) {
 		t.Fatalf("Latest = %q, Fetch = %v", r.Version, err)
 	}
 }
+
+// The program is swapped in one step: dest is never moved aside when it can
+// be overwritten, so there is no moment without it.
+func TestReplaceDoesNotMoveDestAside(t *testing.T) {
+	dir := t.TempDir()
+	dest, staged := filepath.Join(dir, "tool"), filepath.Join(dir, "tool.new")
+	if err := os.MkdirAll(filepath.Join(dest+".old", "in-the-way"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for path, content := range map[string]string{dest: "old", staged: "new"} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Replace(dest, staged); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(dest); string(got) != "new" {
+		t.Fatalf("dest = %q", got)
+	}
+}
+
+func TestFetchNoPublicKeyDownloadsNothing(t *testing.T) {
+	// An empty release would be "not signed" if it were looked at first.
+	err := Client{}.Fetch(context.Background(), Release{}, tool, filepath.Join(t.TempDir(), "new"))
+	if !errors.Is(err, ErrNoPublicKey) {
+		t.Fatalf("Fetch = %v, want ErrNoPublicKey", err)
+	}
+}
+
+func TestFetchUppercaseChecksum(t *testing.T) {
+	files, pub := signed(t, "0.3.0", checksumsName, "%X  "+tool+"\n")
+	c := server(t, "v0.3.0", files)
+	c.PublicKey = pub
+	if _, err := fetch(t, c, filepath.Join(t.TempDir(), "new")); err != nil {
+		t.Fatal(err)
+	}
+}

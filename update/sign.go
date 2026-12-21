@@ -19,7 +19,7 @@ func ParsePublicKey(text string) (ed25519.PublicKey, error) {
 	}
 	key, err := base64.StdEncoding.DecodeString(text)
 	if err != nil || len(key) != ed25519.PublicKeySize {
-		return nil, fmt.Errorf("invalid release public key")
+		return nil, fmt.Errorf("%w: invalid public key", ErrNoPublicKey)
 	}
 	return key, nil
 }

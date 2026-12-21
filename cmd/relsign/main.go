@@ -56,7 +56,7 @@ func genkey(pubFile string, stdout io.Writer, terminal bool) error {
 		return err
 	}
 	if _, err := fmt.Fprint(stdout, base64.StdEncoding.EncodeToString(priv.Seed())); err != nil {
-		return err
+		return errors.Join(err, os.Remove(pubFile)) //nolint:gosec // the path given; no private key, no public key
 	}
 	fmt.Fprintln(os.Stderr, "public key written to", pubFile)
 	return nil

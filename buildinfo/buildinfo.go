@@ -12,5 +12,11 @@ var (
 // EnvPrefix is the prefix of the environment variables of a command,
 // e.g. "DB_ANON_" for "db-anon".
 func EnvPrefix(name string) string {
-	return strings.ToUpper(strings.ReplaceAll(name, "-", "_")) + "_"
+	valid := func(r rune) rune {
+		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			return r
+		}
+		return '_'
+	}
+	return strings.Map(valid, strings.ToUpper(name)) + "_"
 }

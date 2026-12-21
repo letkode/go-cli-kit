@@ -87,3 +87,18 @@ func TestSignRefuses(t *testing.T) {
 		}
 	}
 }
+
+type brokenWriter struct{}
+
+func (brokenWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+// A public key whose private half was lost must not stay behind.
+func TestGenkeyUndoesOnLostPrivateKey(t *testing.T) {
+	pubFile := filepath.Join(t.TempDir(), "release.pub")
+	if err := run([]string{"genkey", "-pub", pubFile}, brokenWriter{}, false, env("")); err == nil {
+		t.Fatal("want an error")
+	}
+	if _, err := os.Stat(pubFile); err == nil {
+		t.Fatal("the public key was left")
+	}
+}

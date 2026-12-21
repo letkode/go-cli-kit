@@ -15,6 +15,16 @@ The tool embeds its public key and brings its own repository and file names. Not
 valid signature.
 
 ```go
+import (
+	"context"
+	_ "embed"
+	"os"
+	"path/filepath"
+
+	"github.com/letkode/go-cli-kit/buildinfo"
+	"github.com/letkode/go-cli-kit/update"
+)
+
 //go:embed release.pub
 var releasePub string
 
@@ -81,6 +91,8 @@ err := report.WriteText(os.Stdout, doctor.Labels{}) // or report.WriteJSON(os.St
 ```bash
 go build -ldflags "-X github.com/letkode/go-cli-kit/buildinfo.Version=1.0.0 -X github.com/letkode/go-cli-kit/buildinfo.Commit=abc123"
 ```
+
+`buildinfo.EnvPrefix("my-tool")` is the prefix of the tool's environment variables: `MY_TOOL_`.
 
 ## Development
 
