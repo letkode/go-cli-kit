@@ -220,3 +220,13 @@ func TestVersionTagPrefix(t *testing.T) {
 		}
 	}
 }
+
+func TestLatestCustomTagPrefix(t *testing.T) {
+	files, pub := signed(t, "1.2.3", checksumsName, "%x  "+tool+"\n")
+	c := server(t, "release-1.2.3", files)
+	c.PublicKey, c.TagPrefix = pub, "release-"
+	r, err := fetch(t, c, filepath.Join(t.TempDir(), "new"))
+	if err != nil || r.Version != "1.2.3" {
+		t.Fatalf("Latest = %q, Fetch = %v", r.Version, err)
+	}
+}

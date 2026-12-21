@@ -76,7 +76,11 @@ func (c Client) release(ctx context.Context, which string) (Release, error) {
 	if err := json.Unmarshal(body, &doc); err != nil || doc.Tag == "" {
 		return Release{}, errors.New("unexpected answer from the release server")
 	}
-	r := Release{Version: strings.TrimPrefix(doc.Tag, "v"), assets: map[string]string{}}
+	prefix := c.TagPrefix
+	if prefix == "" {
+		prefix = "v" // tags like v1.2.3 work without setting it
+	}
+	r := Release{Version: strings.TrimPrefix(doc.Tag, prefix), assets: map[string]string{}}
 	for _, a := range doc.Assets {
 		r.assets[a.Name] = a.URL
 	}
