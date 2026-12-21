@@ -36,7 +36,7 @@ func run(args []string, stdout io.Writer, terminal bool, getenv func(string) str
 	case len(args) == 3 && args[0] == "genkey" && args[1] == "-pub":
 		return genkey(args[2], stdout, terminal)
 	case len(args) == 6 && args[0] == "sign" && args[1] == "-pub":
-		return sign(args[2], args[3], args[4], args[5], getenv)
+		return sign(args[2], args[3], args[4], args[5], getenv) //nolint:gosec // len(args) == 6
 	}
 	return errors.New("use: relsign genkey -pub PATH | relsign sign -pub PATH VERSION IN OUT")
 }
