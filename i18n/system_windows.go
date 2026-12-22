@@ -2,18 +2,16 @@
 
 package i18n
 
-import (
-	"syscall"
-	"unsafe"
-)
+import "syscall"
 
-// osLang is the locale name of the user, such as "es-CL".
+// osLang is the display language of Windows ("en" or "es"), which is not the regional format of the user.
 func osLang() string {
-	proc := syscall.NewLazyDLL("kernel32.dll").NewProc("GetUserDefaultLocaleName")
-	buf := make([]uint16, 85) // LOCALE_NAME_MAX_LENGTH
-	n, _, _ := proc.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-	if n == 0 {
-		return ""
+	id, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()
+	switch id & 0x3ff { // the primary language of the LANGID
+	case 0x09:
+		return "en"
+	case 0x0a:
+		return "es"
 	}
-	return syscall.UTF16ToString(buf)
+	return ""
 }

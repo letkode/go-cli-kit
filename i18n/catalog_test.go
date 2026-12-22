@@ -56,3 +56,27 @@ func TestParity(t *testing.T) {
 		}
 	}
 }
+
+func TestParityArgumentIndexes(t *testing.T) {
+	// Spanish may reorder the arguments with explicit indexes...
+	if got := Parity(Tables{En: {"a": "%s of %d"}, Es: {"a": "%[2]d de %[1]s"}}); got != nil {
+		t.Errorf("reordered: %v", got)
+	}
+	// ...but an index that makes the verbs meet different arguments is a difference.
+	want := []string{"es: a: format verbs differ"}
+	if got := Parity(Tables{En: {"a": "%s of %d"}, Es: {"a": "%[1]d de %[2]s"}}); !slices.Equal(got, want) {
+		t.Errorf("swapped verbs: %v", got)
+	}
+}
+
+func TestParityLiteralPercent(t *testing.T) {
+	if got := Parity(Tables{En: {"a": "50% off"}, Es: {"a": "50% de descuento"}}); got != nil {
+		t.Errorf("literal %%: %v", got)
+	}
+}
+
+func TestZeroTranslator(t *testing.T) {
+	if got := (Translator{}).T("k"); got != "k" {
+		t.Errorf("T = %q", got)
+	}
+}

@@ -188,3 +188,41 @@ func TestSetLanguageFollowsSymlink(t *testing.T) {
 		t.Errorf("target = %q", got)
 	}
 }
+
+func TestSetLanguageKeepsLineEndingsAndIndent(t *testing.T) {
+	path := write(t, "[ui]\r\n  language = \"en\"\r\ncolor = true\r\n")
+	if err := SetLanguage(path, i18n.Es); err != nil {
+		t.Fatal(err)
+	}
+	if want := "[ui]\r\n  language = \"es\"\r\ncolor = true\r\n"; readFile(t, path) != want {
+		t.Errorf("replace: %q", readFile(t, path))
+	}
+	path = write(t, "[keys]\r\nx = 1\r\n")
+	if err := SetLanguage(path, i18n.Es); err != nil {
+		t.Fatal(err)
+	}
+	if want := "[keys]\r\nx = 1\r\n\r\n[ui]\r\nlanguage = \"es\"\r\n"; readFile(t, path) != want {
+		t.Errorf("append: %q", readFile(t, path))
+	}
+}
+
+func TestSetLanguageRejectsUnsupported(t *testing.T) {
+	path := write(t, "[ui]\nlanguage = \"en\"\n")
+	for _, l := range []i18n.Lang{"", "fr"} {
+		if err := SetLanguage(path, l); err == nil {
+			t.Errorf("%q accepted", l)
+		}
+	}
+	if readFile(t, path) != "[ui]\nlanguage = \"en\"\n" {
+		t.Error("the file changed")
+	}
+}
+
+func TestPathIgnoresRelativeXDG(t *testing.T) {
+	got, err := pathFor("linux", func(k string) string {
+		return map[string]string{"XDG_CONFIG_HOME": "relative/dir"}[k]
+	}, "/home/ana", "tool")
+	if err != nil || got != "/home/ana/.config/tool/config.toml" {
+		t.Errorf("pathFor = %q, %v", got, err)
+	}
+}

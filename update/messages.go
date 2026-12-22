@@ -25,10 +25,16 @@ var tables = i18n.Tables{
 
 var catalog = i18n.New(tables)
 
-// Message is the text of an error of this package in a language. An error it does not know is returned as is.
+// Message is the text of an error of this package in a language, followed by the file or version it is about
+// when there is one. An error it does not know is returned as is.
 func Message(err error, lang i18n.Lang) string {
 	if err == nil {
 		return ""
+	}
+	detail := ""
+	var ke *kindError
+	if errors.As(err, &ke) && ke.detail != "" {
+		detail = ": " + ke.detail
 	}
 	t := catalog.For(lang)
 	for _, k := range []struct {
@@ -42,7 +48,7 @@ func Message(err error, lang i18n.Lang) string {
 		{ErrNoAsset, "no_asset"},
 	} {
 		if errors.Is(err, k.err) {
-			return t.T(k.key)
+			return t.T(k.key) + detail
 		}
 	}
 	return err.Error()
@@ -50,8 +56,9 @@ func Message(err error, lang i18n.Lang) string {
 
 // kindError keeps the detailed text of an error and still answers errors.Is for its kind.
 type kindError struct {
-	kind error
-	msg  string
+	kind   error
+	msg    string
+	detail string // the file or version the error is about
 }
 
 func (e *kindError) Error() string { return e.msg }

@@ -30,10 +30,10 @@ const (
 var ErrUnsigned = errors.New("the release is not signed")
 
 // ErrChecksumMismatch means a file does not match its signed checksum.
-var ErrChecksumMismatch = errors.New("does not match its checksum")
+var ErrChecksumMismatch = errors.New("the file does not match its checksum")
 
 // ErrNoAsset means the release lacks a file, or the checksum of one.
-var ErrNoAsset = errors.New("missing in the release")
+var ErrNoAsset = errors.New("a file is missing in the release")
 
 // Client reads the releases of one repository.
 type Client struct {
@@ -131,7 +131,7 @@ func (c Client) get(ctx context.Context, url, accept string, limit int64) ([]byt
 func (c Client) asset(ctx context.Context, r Release, name string, limit int64) ([]byte, error) {
 	url, ok := r.assets[name]
 	if !ok {
-		return nil, &kindError{ErrNoAsset, fmt.Sprintf("the release %s has no file %s", r.Version, name)}
+		return nil, &kindError{ErrNoAsset, fmt.Sprintf("the release %s has no file %s", r.Version, name), name}
 	}
 	return c.get(ctx, url, "application/octet-stream", limit)
 }
@@ -148,7 +148,7 @@ func (c Client) Fetch(ctx context.Context, r Release, name, dest string) error {
 	}
 	sigName := sumsName + ".sig"
 	if _, ok := r.assets[sigName]; !ok {
-		return fmt.Errorf("%w: %s", ErrUnsigned, r.Version)
+		return &kindError{ErrUnsigned, ErrUnsigned.Error() + ": " + r.Version, r.Version}
 	}
 	sums, err := c.asset(ctx, r, sumsName, maxText)
 	if err != nil {
@@ -168,14 +168,14 @@ func (c Client) Fetch(ctx context.Context, r Release, name, dest string) error {
 		}
 	}
 	if want == "" {
-		return &kindError{ErrNoAsset, fmt.Sprintf("the release %s has no checksum of %s", r.Version, name)}
+		return &kindError{ErrNoAsset, fmt.Sprintf("the release %s has no checksum of %s", r.Version, name), name}
 	}
 	data, err := c.asset(ctx, r, name, maxBinary)
 	if err != nil {
 		return err
 	}
 	if sum := sha256.Sum256(data); !strings.EqualFold(hex.EncodeToString(sum[:]), want) {
-		return &kindError{ErrChecksumMismatch, name + " does not match its checksum"}
+		return &kindError{ErrChecksumMismatch, name + " does not match its checksum", name}
 	}
 	if err := os.WriteFile(dest, data, 0o755); err != nil { //nolint:gosec // an executable
 		return fmt.Errorf("write %s: %w", dest, err)

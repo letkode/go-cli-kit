@@ -101,27 +101,34 @@ go build -ldflags "-X github.com/letkode/go-cli-kit/buildinfo.Version=1.0.0 -X g
 
 ## Languages
 
-Every tool resolves its language in this order: the tool's environment variable (`MYTOOL_LANG`), `[ui] language` of
+Every tool resolves its language in this order: the tool's environment variable (`buildinfo.EnvPrefix(name)+"LANG"`, such as `MYTOOL_LANG`), `[ui] language` of
 its personal `config.toml`, the system language (`LC_ALL`, `LC_MESSAGES`, `LANG`) and, if none is supported, English.
 
 ```go
-cfgPath, _ := userconfig.Path("mytool", os.Getenv("MYTOOL_CONFIG")) // ~/.config/mytool/config.toml
+envPrefix := buildinfo.EnvPrefix("mytool") // MYTOOL_
+cfgPath, _ := userconfig.Path("mytool", os.Getenv(envPrefix+"CONFIG")) // ~/.config/mytool/config.toml
 saved, _ := userconfig.Load(cfgPath)
-lang := i18n.Resolve(os.Getenv("MYTOOL_LANG"), saved.Language, i18n.SystemLang(os.Getenv))
+lang := i18n.Resolve(os.Getenv(envPrefix+"LANG"), saved.Language, i18n.SystemLang(os.Getenv))
 
 var tables = i18n.Tables{
 	i18n.En: {"docker.missing": "Docker is not available"},
 	i18n.Es: {"docker.missing": "Docker no está disponible"},
 }
-t := i18n.New(tables).For(lang)
-fmt.Println(t.T("docker.missing"))
+tr := i18n.New(tables).For(lang)
+fmt.Println(tr.T("docker.missing"))
 
 // A text missing in a language falls back to English. Test that none is missing:
 //   if diff := i18n.Parity(tables); diff != nil { t.Fatal(diff) }
 ```
 
-`userconfig.SetLanguage(path, lang)` saves the choice, keeping the rest of the file. The module's own texts are
-translated: `doctor.LabelsFor(lang)` for the labels, and `update.Message(err, lang)` for the errors of `update`
+Rules for the texts: a message with no arguments is used as is (write `50% off`); one with arguments goes through
+`fmt.Sprintf` (write `50%% off`). A translation may reorder arguments with `%[2]d de %[1]s`; `Parity` checks that each
+verb still meets the same argument. On Windows the system language is the display language of Windows; Git Bash
+usually sets `LANG` itself, which wins.
+
+`userconfig.SetLanguage(path, lang)` saves the choice, keeping the rest of the file (comments, line endings,
+permissions, symbolic links). It refuses with an error, and leaves the file untouched, when it cannot edit it safely. The module's own texts are
+translated: `doctor.LabelsFor(lang)` for the labels, and `update.Message(err, lang)` (with the file or version when there is one) for the errors of `update`
 (`ErrUnsigned`, `ErrNoPublicKey`, `ErrSignatureMismatch`, `ErrChecksumMismatch` and `ErrNoAsset` can be checked with
 `errors.Is`).
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -27,7 +28,13 @@ func (c *Catalog) For(l Lang) Translator { return Translator{c: c, lang: l} }
 
 // T returns the message of a key, formatted with args. A message missing in the language is taken from
 // English, and one missing there too is the key itself.
+//
+// With no args the message is returned as is, so write a literal percent sign as "%"; with args it goes
+// through fmt.Sprintf, so write it as "%%".
 func (t Translator) T(key string, args ...any) string {
+	if t.c == nil {
+		return key
+	}
 	msg, ok := t.c.tables[t.lang][key]
 	if !ok {
 		if msg, ok = t.c.tables[En][key]; !ok {
@@ -40,15 +47,25 @@ func (t Translator) T(key string, args ...any) string {
 	return fmt.Sprintf(msg, args...)
 }
 
-var verb = regexp.MustCompile(`%[-+# 0-9.*]*[a-zA-Z%]`)
+// verb matches a format verb with an optional explicit argument index, like %s or %[2]d. A percent sign
+// followed by a space ("50% off") is not a verb.
+var verb = regexp.MustCompile(`%(?:\[(\d+)\])?[-+#0-9.*]*([a-zA-Z%])`)
 
+// verbs lists the verbs of a message with the argument each one takes, so a translation may reorder them.
 func verbs(msg string) string {
 	var out []string
-	for _, v := range verb.FindAllString(msg, -1) {
-		if v != "%%" {
-			out = append(out, v)
+	arg := 1
+	for _, m := range verb.FindAllStringSubmatch(msg, -1) {
+		if m[2] == "%" {
+			continue
 		}
+		if m[1] != "" {
+			arg, _ = strconv.Atoi(m[1])
+		}
+		out = append(out, fmt.Sprintf("%d:%s", arg, m[2]))
+		arg++
 	}
+	sort.Strings(out)
 	return strings.Join(out, " ")
 }
 

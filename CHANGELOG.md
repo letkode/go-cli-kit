@@ -7,6 +7,9 @@
 - `userconfig`: path and reading of the personal `config.toml`, and saving `[ui] language`.
 - `doctor.LabelsFor` and `update.Message`: the module's own texts in English and Spanish.
 - `update`: new `ErrSignatureMismatch`, `ErrChecksumMismatch` and `ErrNoAsset`; error texts are unchanged.
+- `SetLanguage` edits only `[ui]`, checks the result, and keeps permissions, symbolic links, line endings and
+  indentation. `Parity` accepts reordered arguments (`%[2]d`) and literal percent signs.
+- `update.Message` adds the file or version of the error. On Windows the display language is used.
 - `README.es.md`.
 
 ## 0.1.0

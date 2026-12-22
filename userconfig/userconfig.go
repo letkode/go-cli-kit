@@ -35,7 +35,7 @@ func pathFor(goos string, getenv func(string) string, home, tool string) (string
 		return appData + `\` + tool + `\config.toml`, nil
 	}
 	dir := getenv("XDG_CONFIG_HOME")
-	if dir == "" {
+	if !filepath.IsAbs(dir) { // the XDG specification says to ignore a relative path
 		if home == "" {
 			return "", errors.New("cannot find the home directory")
 		}
@@ -74,6 +74,9 @@ var (
 // SetLanguage saves [ui] language. The file is created when missing; otherwise only that line changes,
 // and the rest of the file, comments included, is kept.
 func SetLanguage(path string, lang i18n.Lang) error {
+	if _, ok := i18n.Parse(string(lang)); !ok {
+		return fmt.Errorf("unsupported language %q", lang)
+	}
 	if resolved, err := filepath.EvalSymlinks(path); err == nil {
 		path = resolved // write the file the link points to, not the link
 	}
@@ -98,7 +101,11 @@ func edit(text, line string) string {
 	if text == "" {
 		return "[ui]\n" + line + "\n"
 	}
-	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	nl := "\n"
+	if strings.Contains(text, "\r\n") {
+		nl = "\r\n" // keep the line endings of the file
+	}
+	lines := strings.Split(strings.TrimSuffix(text, nl), nl)
 	inUI, header := false, -1
 	for i, l := range lines {
 		if arrayTable.MatchString(l) {
@@ -113,15 +120,15 @@ func edit(text, line string) string {
 			continue
 		}
 		if inUI && key.MatchString(l) {
-			lines[i] = line
-			return strings.Join(lines, "\n") + "\n"
+			lines[i] = l[:len(l)-len(strings.TrimLeft(l, " \t"))] + line // keep the indentation
+			return strings.Join(lines, nl) + nl
 		}
 	}
 	if header >= 0 {
 		out := append(append(append([]string{}, lines[:header+1]...), line), lines[header+1:]...)
-		return strings.Join(out, "\n") + "\n"
+		return strings.Join(out, nl) + nl
 	}
-	return strings.Join(lines, "\n") + "\n\n[ui]\n" + line + "\n"
+	return strings.Join(lines, nl) + nl + nl + "[ui]" + nl + line + nl
 }
 
 func writeAtomic(path, content string) error {

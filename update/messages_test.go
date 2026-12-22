@@ -88,3 +88,28 @@ func TestMessageNil(t *testing.T) {
 		t.Errorf("Message(nil) = %q", got)
 	}
 }
+
+func TestMessageKeepsDetail(t *testing.T) {
+	err := &kindError{ErrNoAsset, "the release 1 has no file x", "x"}
+	if got := Message(err, i18n.Es); got != "la versión no tiene el archivo necesario: x" {
+		t.Errorf("es = %q", got)
+	}
+	// an unsigned release still reads as in 0.1.0 and now says which version, in either language
+	files, key := signed(t, "0.3.0", checksumsName, "%x  "+tool+"\n")
+	delete(files, signatureName)
+	c := server(t, "v0.3.0", files)
+	c.PublicKey = key
+	_, ferr := fetch(t, c, filepath.Join(t.TempDir(), "new"))
+	if ferr == nil || ferr.Error() != "the release is not signed: 0.3.0" || !errors.Is(ferr, ErrUnsigned) {
+		t.Fatalf("Fetch = %v", ferr)
+	}
+	if got := Message(ferr, i18n.Es); got != "la versión publicada no está firmada: 0.3.0" {
+		t.Errorf("es = %q", got)
+	}
+}
+
+func TestSentinelsReadAsSentences(t *testing.T) {
+	if ErrChecksumMismatch.Error() != "the file does not match its checksum" || ErrNoAsset.Error() != "a file is missing in the release" {
+		t.Errorf("%q, %q", ErrChecksumMismatch, ErrNoAsset)
+	}
+}

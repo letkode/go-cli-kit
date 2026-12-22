@@ -91,28 +91,35 @@ go build -ldflags "-X github.com/letkode/go-cli-kit/buildinfo.Version=1.0.0 -X g
 
 ## Idiomas
 
-Cada herramienta elige su idioma en este orden: la variable de entorno de la herramienta (`MYTOOL_LANG`),
+Cada herramienta elige su idioma en este orden: la variable de entorno de la herramienta (`buildinfo.EnvPrefix(nombre)+"LANG"`, por ejemplo `MYTOOL_LANG`),
 `[ui] language` de su `config.toml` personal, el idioma del sistema (`LC_ALL`, `LC_MESSAGES`, `LANG`) y, si ninguno
 es compatible, inglés.
 
 ```go
-cfgPath, _ := userconfig.Path("mytool", os.Getenv("MYTOOL_CONFIG")) // ~/.config/mytool/config.toml
+envPrefix := buildinfo.EnvPrefix("mytool") // MYTOOL_
+cfgPath, _ := userconfig.Path("mytool", os.Getenv(envPrefix+"CONFIG")) // ~/.config/mytool/config.toml
 saved, _ := userconfig.Load(cfgPath)
-lang := i18n.Resolve(os.Getenv("MYTOOL_LANG"), saved.Language, i18n.SystemLang(os.Getenv))
+lang := i18n.Resolve(os.Getenv(envPrefix+"LANG"), saved.Language, i18n.SystemLang(os.Getenv))
 
 var tables = i18n.Tables{
 	i18n.En: {"docker.missing": "Docker is not available"},
 	i18n.Es: {"docker.missing": "Docker no está disponible"},
 }
-t := i18n.New(tables).For(lang)
-fmt.Println(t.T("docker.missing"))
+tr := i18n.New(tables).For(lang)
+fmt.Println(tr.T("docker.missing"))
 
 // Un texto que falta en un idioma sale en inglés. Un test comprueba que no falte ninguno:
 //   if diff := i18n.Parity(tables); diff != nil { t.Fatal(diff) }
 ```
 
-`userconfig.SetLanguage(path, lang)` guarda la elección sin tocar el resto del archivo. Los textos del propio módulo
-están traducidos: `doctor.LabelsFor(lang)` para las etiquetas y `update.Message(err, lang)` para los errores de
+Reglas de los textos: un mensaje sin argumentos se usa tal cual (escriba `50% de descuento`); uno con argumentos pasa
+por `fmt.Sprintf` (escriba `50%% de descuento`). Una traducción puede reordenar los argumentos con `%[2]d de %[1]s`;
+`Parity` comprueba que cada marcador siga recibiendo el mismo argumento. En Windows el idioma del sistema es el idioma
+de pantalla; Git Bash suele definir `LANG` por su cuenta, y esa variable gana.
+
+`userconfig.SetLanguage(path, lang)` guarda la elección sin tocar el resto del archivo (comentarios, saltos de línea,
+permisos y enlaces simbólicos). Si no puede editarlo con seguridad, devuelve un error y deja el archivo como estaba. Los textos del propio módulo
+están traducidos: `doctor.LabelsFor(lang)` para las etiquetas y `update.Message(err, lang)` (con el archivo o la versión, si la hay) para los errores de
 `update` (`ErrUnsigned`, `ErrNoPublicKey`, `ErrSignatureMismatch`, `ErrChecksumMismatch` y `ErrNoAsset` se comprueban
 con `errors.Is`).
 
