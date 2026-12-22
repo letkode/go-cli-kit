@@ -11,6 +11,9 @@ import (
 // ErrNoPublicKey means there is no usable key to verify releases with.
 var ErrNoPublicKey = errors.New("no release signing key")
 
+// ErrSignatureMismatch means the signature does not match the checksums, the version or the key.
+var ErrSignatureMismatch = errors.New("the signature of the release does not match")
+
 // ParsePublicKey reads a base64 public key, usually a file embedded by the tool.
 func ParsePublicKey(text string) (ed25519.PublicKey, error) {
 	text = strings.TrimSpace(text)
@@ -43,7 +46,7 @@ func Verify(version string, checksums, signature []byte, key ed25519.PublicKey) 
 	}
 	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(signature)))
 	if err != nil || !ed25519.Verify(key, message(version, checksums), sig) {
-		return errors.New("the signature of the release does not match")
+		return ErrSignatureMismatch
 	}
 	return nil
 }
