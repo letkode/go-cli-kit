@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -35,13 +36,13 @@ func pathFor(goos string, getenv func(string) string, home, tool string) (string
 		return appData + `\` + tool + `\config.toml`, nil
 	}
 	dir := getenv("XDG_CONFIG_HOME")
-	if !filepath.IsAbs(dir) { // the XDG specification says to ignore a relative path
+	if !strings.HasPrefix(dir, "/") { // the XDG specification says to ignore a relative path
 		if home == "" {
 			return "", errors.New("cannot find the home directory")
 		}
-		dir = filepath.Join(home, ".config")
+		dir = path.Join(home, ".config")
 	}
-	return filepath.Join(dir, tool, "config.toml"), nil
+	return path.Join(dir, tool, "config.toml"), nil
 }
 
 // Settings are the values of the file that every tool shares.

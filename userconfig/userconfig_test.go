@@ -3,6 +3,7 @@ package userconfig
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -157,6 +158,9 @@ func TestSetLanguageRefusesWhatItCannotEdit(t *testing.T) {
 }
 
 func TestSetLanguageKeepsPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no Unix permissions")
+	}
 	path := write(t, "[ui]\nlanguage = \"en\"\n")
 	if err := os.Chmod(path, 0o600); err != nil {
 		t.Fatal(err)
