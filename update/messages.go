@@ -27,6 +27,9 @@ var catalog = i18n.New(tables)
 
 // Message is the text of an error of this package in a language. An error it does not know is returned as is.
 func Message(err error, lang i18n.Lang) string {
+	if err == nil {
+		return ""
+	}
 	t := catalog.For(lang)
 	for _, k := range []struct {
 		err error

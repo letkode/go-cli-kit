@@ -66,19 +66,32 @@ func Load(path string) (Settings, error) {
 }
 
 var (
-	section = regexp.MustCompile(`^\s*\[([^\[\]]*)\]`)
-	key     = regexp.MustCompile(`^\s*language\s*=`)
+	arrayTable = regexp.MustCompile(`^\s*\[\[`)
+	section    = regexp.MustCompile(`^\s*\[([^\[\]]*)\]`)
+	key        = regexp.MustCompile(`^\s*["']?language["']?\s*=`)
 )
 
 // SetLanguage saves [ui] language. The file is created when missing; otherwise only that line changes,
 // and the rest of the file, comments included, is kept.
 func SetLanguage(path string, lang i18n.Lang) error {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved // write the file the link points to, not the link
+	}
 	data, err := os.ReadFile(path) //nolint:gosec // the config file of the tool
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	line := fmt.Sprintf("language = %q", string(lang))
-	return writeAtomic(path, edit(string(data), line))
+	content := edit(string(data), fmt.Sprintf("language = %q", string(lang)))
+	// The edit is line based: check that the file says what we meant before replacing it.
+	var doc struct {
+		UI struct {
+			Language string `toml:"language"`
+		} `toml:"ui"`
+	}
+	if _, err := toml.Decode(content, &doc); err != nil || doc.UI.Language != string(lang) {
+		return fmt.Errorf("cannot edit [ui] language in %s: set it by hand", path)
+	}
+	return writeAtomic(path, content)
 }
 
 func edit(text, line string) string {
@@ -88,6 +101,10 @@ func edit(text, line string) string {
 	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 	inUI, header := false, -1
 	for i, l := range lines {
+		if arrayTable.MatchString(l) {
+			inUI = false
+			continue
+		}
 		if m := section.FindStringSubmatch(l); m != nil {
 			inUI = strings.TrimSpace(m[1]) == "ui"
 			if inUI {
@@ -111,6 +128,10 @@ func writeAtomic(path, content string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { //nolint:gosec // a config folder
 		return err
 	}
+	mode := os.FileMode(0o644)
+	if fi, err := os.Stat(path); err == nil {
+		mode = fi.Mode().Perm() // keep what the person chose, e.g. 0600
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".config-*.tmp")
 	if err != nil {
 		return err
@@ -120,10 +141,14 @@ func writeAtomic(path, content string) error {
 		_ = tmp.Close()
 		return err
 	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	if err := os.Chmod(tmp.Name(), 0o644); err != nil { //nolint:gosec // a config file
+	if err := os.Chmod(tmp.Name(), mode); err != nil { //nolint:gosec // a config file
 		return err
 	}
 	return os.Rename(tmp.Name(), path)

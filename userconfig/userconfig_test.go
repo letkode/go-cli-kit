@@ -100,3 +100,91 @@ func TestSetLanguage(t *testing.T) {
 		}
 	}
 }
+
+func readFile(t *testing.T, p string) string {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// A key of the same name in another table is not ours to change.
+func TestSetLanguageLeavesArrayTablesAlone(t *testing.T) {
+	path := write(t, "[ui]\ncolor = true\n\n[[profiles]]\nlanguage = \"theirs\"\n")
+	if err := SetLanguage(path, i18n.Es); err != nil {
+		t.Fatal(err)
+	}
+	if want := "[ui]\nlanguage = \"es\"\ncolor = true\n\n[[profiles]]\nlanguage = \"theirs\"\n"; readFile(t, path) != want {
+		t.Errorf("file = %q", readFile(t, path))
+	}
+}
+
+func TestSetLanguageQuotedKey(t *testing.T) {
+	path := write(t, "[ui]\n\"language\" = \"en\"\n")
+	if err := SetLanguage(path, i18n.Es); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := Load(path); err != nil || s.Language != "es" {
+		t.Errorf("Load = %+v, %v", s, err)
+	}
+}
+
+// When the edit would not produce a file that Load reads back with the new language, nothing is written.
+func TestSetLanguageRefusesWhatItCannotEdit(t *testing.T) {
+	for name, content := range map[string]string{
+		"dotted key":   "ui.language = \"en\"\n",
+		"inline table": "ui = { language = \"en\" }\n",
+		"in a string":  "[notes]\ntext = \"\"\"\n[ui]\nlanguage = \"x\"\n\"\"\"\n[ui]\nlanguage = \"en\"\n",
+	} {
+		path := write(t, content)
+		err := SetLanguage(path, i18n.Es)
+		if name == "in a string" {
+			// still valid TOML: either edited correctly or refused, but never wrong
+			if s, lerr := Load(path); err == nil && (lerr != nil || s.Language != "es") {
+				t.Errorf("%s: saved but Load = %+v, %v", name, s, lerr)
+			}
+			continue
+		}
+		if err == nil {
+			t.Errorf("%s: no error", name)
+		}
+		if readFile(t, path) != content {
+			t.Errorf("%s: the file changed: %q", name, readFile(t, path))
+		}
+	}
+}
+
+func TestSetLanguageKeepsPermissions(t *testing.T) {
+	path := write(t, "[ui]\nlanguage = \"en\"\n")
+	if err := os.Chmod(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetLanguage(path, i18n.Es); err != nil {
+		t.Fatal(err)
+	}
+	if fi, _ := os.Stat(path); fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %v", fi.Mode().Perm())
+	}
+}
+
+func TestSetLanguageFollowsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	target, link := filepath.Join(dir, "dotfiles.toml"), filepath.Join(dir, "config.toml")
+	if err := os.WriteFile(target, []byte("[ui]\nlanguage = \"en\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("symlinks not available:", err)
+	}
+	if err := SetLanguage(link, i18n.Es); err != nil {
+		t.Fatal(err)
+	}
+	if fi, _ := os.Lstat(link); fi.Mode()&os.ModeSymlink == 0 {
+		t.Error("the link was replaced by a file")
+	}
+	if got := readFile(t, target); got != "[ui]\nlanguage = \"es\"\n" {
+		t.Errorf("target = %q", got)
+	}
+}

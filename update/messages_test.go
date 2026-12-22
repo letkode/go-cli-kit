@@ -82,3 +82,9 @@ func TestErrorsKeepText(t *testing.T) {
 		t.Error("a file was written")
 	}
 }
+
+func TestMessageNil(t *testing.T) {
+	if got := Message(nil, i18n.Es); got != "" {
+		t.Errorf("Message(nil) = %q", got)
+	}
+}
