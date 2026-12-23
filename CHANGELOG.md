@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- The module path is now `go.letkode.cl/cli-kit` (it was `github.com/letkode/go-cli-kit`). Change the import path
+  and run `go get go.letkode.cl/cli-kit@v0.3.0`. Nothing else changes. Versions 0.1.0 and 0.2.0 keep the old path.
+
 ## 0.2.0
 
 - `i18n`: language selection (environment variable, saved preference, system language, English) and translation

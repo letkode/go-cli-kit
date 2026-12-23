@@ -14,7 +14,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/letkode/go-cli-kit/i18n"
+	"go.letkode.cl/cli-kit/i18n"
 )
 
 // Path is the config file of a tool: override when it is not empty, %APPDATA%\<tool>\config.toml on

@@ -58,13 +58,13 @@ Añada el módulo al `go.mod` de la herramienta y cree la clave una sola vez. La
 nunca se muestra:
 
 ```bash
-go run github.com/letkode/go-cli-kit/cmd/relsign genkey -pub release.pub | gh secret set RELEASE_SIGNING_KEY
+go run go.letkode.cl/cli-kit/cmd/relsign genkey -pub release.pub | gh secret set RELEASE_SIGNING_KEY
 ```
 
 Suba `release.pub`. En el workflow de la release, con `RELEASE_SIGNING_KEY` en el entorno:
 
 ```bash
-go run github.com/letkode/go-cli-kit/cmd/relsign sign -pub release.pub "$VERSION" SHA256SUMS SHA256SUMS.sig
+go run go.letkode.cl/cli-kit/cmd/relsign sign -pub release.pub "$VERSION" SHA256SUMS SHA256SUMS.sig
 ```
 
 ## doctor
@@ -84,7 +84,7 @@ err := report.WriteText(os.Stdout, doctor.LabelsFor(lang)) // o report.WriteJSON
 ## buildinfo
 
 ```bash
-go build -ldflags "-X github.com/letkode/go-cli-kit/buildinfo.Version=1.0.0 -X github.com/letkode/go-cli-kit/buildinfo.Commit=abc123"
+go build -ldflags "-X go.letkode.cl/cli-kit/buildinfo.Version=1.0.0 -X go.letkode.cl/cli-kit/buildinfo.Commit=abc123"
 ```
 
 `buildinfo.EnvPrefix("my-tool")` es el prefijo de las variables de entorno de la herramienta: `MY_TOOL_`.

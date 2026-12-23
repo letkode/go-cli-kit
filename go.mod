@@ -1,4 +1,4 @@
-module github.com/letkode/go-cli-kit
+module go.letkode.cl/cli-kit
 
 go 1.23
 

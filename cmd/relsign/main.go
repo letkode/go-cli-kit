@@ -17,7 +17,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/letkode/go-cli-kit/update"
+	"go.letkode.cl/cli-kit/update"
 )
 
 const keyVar = "RELEASE_SIGNING_KEY"

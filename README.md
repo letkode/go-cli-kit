@@ -26,8 +26,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/letkode/go-cli-kit/buildinfo"
-	"github.com/letkode/go-cli-kit/update"
+	"go.letkode.cl/cli-kit/buildinfo"
+	"go.letkode.cl/cli-kit/update"
 )
 
 //go:embed release.pub
@@ -68,13 +68,13 @@ Add the module to the tool's `go.mod`, then, once, create the key. The private h
 and is never shown:
 
 ```bash
-go run github.com/letkode/go-cli-kit/cmd/relsign genkey -pub release.pub | gh secret set RELEASE_SIGNING_KEY
+go run go.letkode.cl/cli-kit/cmd/relsign genkey -pub release.pub | gh secret set RELEASE_SIGNING_KEY
 ```
 
 Commit `release.pub`. In the release workflow, with `RELEASE_SIGNING_KEY` in the environment:
 
 ```bash
-go run github.com/letkode/go-cli-kit/cmd/relsign sign -pub release.pub "$VERSION" SHA256SUMS SHA256SUMS.sig
+go run go.letkode.cl/cli-kit/cmd/relsign sign -pub release.pub "$VERSION" SHA256SUMS SHA256SUMS.sig
 ```
 
 ## doctor
@@ -94,7 +94,7 @@ err := report.WriteText(os.Stdout, doctor.LabelsFor(lang)) // or report.WriteJSO
 ## buildinfo
 
 ```bash
-go build -ldflags "-X github.com/letkode/go-cli-kit/buildinfo.Version=1.0.0 -X github.com/letkode/go-cli-kit/buildinfo.Commit=abc123"
+go build -ldflags "-X go.letkode.cl/cli-kit/buildinfo.Version=1.0.0 -X go.letkode.cl/cli-kit/buildinfo.Commit=abc123"
 ```
 
 `buildinfo.EnvPrefix("my-tool")` is the prefix of the tool's environment variables: `MY_TOOL_`.
