@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/letkode/go-cli-kit/update"
+	"go.letkode.cl/cli-kit/update"
 )
 
 func env(value string) func(string) string {

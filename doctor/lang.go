@@ -1,6 +1,6 @@
 package doctor
 
-import "github.com/letkode/go-cli-kit/i18n"
+import "go.letkode.cl/cli-kit/i18n"
 
 var tables = i18n.Tables{
 	i18n.En: {"label.ok": "OK", "label.warn": "WARN", "label.error": "ERROR", "label.cause": "Cause", "label.fix": "Fix"},

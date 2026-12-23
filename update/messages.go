@@ -3,7 +3,7 @@ package update
 import (
 	"errors"
 
-	"github.com/letkode/go-cli-kit/i18n"
+	"go.letkode.cl/cli-kit/i18n"
 )
 
 var tables = i18n.Tables{

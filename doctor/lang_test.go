@@ -3,7 +3,7 @@ package doctor
 import (
 	"testing"
 
-	"github.com/letkode/go-cli-kit/i18n"
+	"go.letkode.cl/cli-kit/i18n"
 )
 
 func TestLabelsFor(t *testing.T) {
